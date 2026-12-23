@@ -13,6 +13,19 @@
         es: '西班牙语',
     };
     const DEBOUNCE_MS = 600;
+    /** 有道发音接口的语言参数；接口只能读单词、短语等较短文本，长句会返回错误，此时改用系统语音 */
+    const VOICE_LE = { 'zh-CHS': 'zh', 'zh-CHT': 'zh', en: 'en', ja: 'jap', ko: 'ko', fr: 'fr', de: 'de', ru: 'ru', es: 'es' };
+    const SPEECH_LANG = {
+        'zh-CHS': 'zh-CN',
+        'zh-CHT': 'zh-TW',
+        en: 'en-US',
+        ja: 'ja-JP',
+        ko: 'ko-KR',
+        fr: 'fr-FR',
+        de: 'de-DE',
+        ru: 'ru-RU',
+        es: 'es-ES',
+    };
 
     const $ = id => document.getElementById(id);
     const providerSel = $('provider');
@@ -26,6 +39,8 @@
     const status = $('status');
     const history = $('history');
     const historyList = $('historyList');
+    const speakBtn = $('speak');
+    const audio = new Audio();
 
     function addOptions(select, autoLabel) {
         select.add(new Option(autoLabel, 'auto'));
@@ -54,6 +69,79 @@
 
     function updateCount() {
         count.textContent = String(input.value.length);
+        speakBtn.disabled = !input.value.trim();
+    }
+
+    /** 当前朗读的编号：停止或重新朗读后，旧朗读的回调不再生效 */
+    let speakId = 0;
+
+    function guessLang(text) {
+        if (/[\u3040-\u30ff]/.test(text)) return 'ja';
+        if (/[\uac00-\ud7af]/.test(text)) return 'ko';
+        if (/[\u4e00-\u9fff]/.test(text)) return 'zh-CHS';
+        if (/[\u0400-\u04ff]/.test(text)) return 'ru';
+        return 'en';
+    }
+
+    /** 原文语言：优先用翻译结果检测到的语言，其次手动选的源语言，最后按字符粗略判断 */
+    function sourceLang(text) {
+        if (last && last.text === text && LANGS[last.from]) return last.from;
+        if (LANGS[fromSel.value]) return fromSel.value;
+        return guessLang(text);
+    }
+
+    function stopSpeaking() {
+        speakId++;
+        audio.pause();
+        audio.removeAttribute('src');
+        if (window.speechSynthesis) {
+            speechSynthesis.cancel();
+        }
+        speakBtn.classList.remove('active');
+    }
+
+    function speakWithSystem(id, text, lang) {
+        const done = () => {
+            if (id === speakId) speakBtn.classList.remove('active');
+        };
+        if (!window.speechSynthesis) {
+            done();
+            status.textContent = '朗读失败：当前环境不支持语音';
+            return;
+        }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = SPEECH_LANG[lang] || '';
+        utterance.onend = done;
+        utterance.onerror = done;
+        speechSynthesis.speak(utterance);
+    }
+
+    function speak() {
+        if (speakBtn.classList.contains('active')) {
+            stopSpeaking();
+            return;
+        }
+        const text = input.value.trim();
+        if (!text) return;
+        stopSpeaking();
+        const id = speakId;
+        const lang = sourceLang(text);
+        speakBtn.classList.add('active');
+
+        // 有道发音失败（长句、网络异常、音频无法解码等）时改用系统语音，error 事件和 play() 失败只处理一次
+        let fellBack = false;
+        const fallback = () => {
+            if (fellBack || id !== speakId) return;
+            fellBack = true;
+            speakWithSystem(id, text, lang);
+        };
+        audio.onerror = fallback;
+        audio.onended = () => {
+            if (id === speakId) speakBtn.classList.remove('active');
+        };
+        const le = VOICE_LE[lang] || 'en';
+        audio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&le=${le}${le === 'en' ? '&type=2' : ''}`;
+        audio.play().catch(fallback);
     }
 
     function clearResult() {
@@ -215,6 +303,8 @@
         }
         translate(true);
     });
+
+    speakBtn.addEventListener('click', speak);
 
     $('clear').addEventListener('click', () => {
         recordLast();

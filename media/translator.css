@@ -59,6 +59,10 @@ button {
     background: var(--vscode-toolbar-hoverBackground);
 }
 
+.icon.active {
+    color: var(--vscode-textLink-foreground);
+}
+
 .icon:disabled {
     opacity: 0.4;
     cursor: default;

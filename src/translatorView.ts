@@ -152,7 +152,7 @@ export class TranslatorViewProvider implements vscode.WebviewViewProvider {
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; media-src https://dict.youdao.com;">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link href="${styleUri}" rel="stylesheet">
 </head>
@@ -173,6 +173,7 @@ export class TranslatorViewProvider implements vscode.WebviewViewProvider {
     <div class="pane-footer">
         <span id="count" class="hint">0</span>
         <span class="spacer"></span>
+        <button id="speak" class="icon" title="朗读原文（再点一次停止）">${svg('<path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z"/><path d="M11 5.8a3 3 0 0 1 0 4.4"/><path d="M12.8 4a5.5 5.5 0 0 1 0 8"/>')}</button>
         <button id="clear" class="icon" title="清空">${svg('<path d="M2.5 4h11"/><path d="M6 4V2.5h4V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>')}</button>
         <button id="toggleHistory" class="icon" title="历史记录">${svg('<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>')}</button>
     </div>
